@@ -14,10 +14,12 @@ namespace Flownative\Pixxio\Service;
  * source code.
  */
 
+use Flownative\Pixxio\Exception\AssetNotFoundException;
 use Flownative\Pixxio\Exception\AuthenticationFailedException;
 use Flownative\Pixxio\Exception\ConnectionException;
 use Flownative\Pixxio\Exception\Exception;
 use GuzzleHttp\Client;
+use GuzzleHttp\Exception\ClientException;
 use GuzzleHttp\Exception\GuzzleException;
 use GuzzleHttp\Psr7\Uri;
 use Neos\Media\Domain\Model\AssetSource\SupportsSortingInterface;
@@ -241,6 +243,7 @@ final class PixxioClient
     }
 
     /**
+     * @throws AssetNotFoundException
      * @throws ConnectionException
      * @throws AuthenticationFailedException
      * @throws \JsonException
@@ -257,6 +260,11 @@ final class PixxioClient
                 throw new ConnectionException($result->errorMessage, 1737726800);
             }
             return $result;
+        } catch (ClientException $exception) {
+            if ($exception->getResponse()->getStatusCode() === 404) {
+                throw new AssetNotFoundException('Request failed: ' . $exception->getMessage(), 1765728000, $exception);
+            }
+            throw new ConnectionException('Request failed: ' . $exception->getMessage(), 1737726691, $exception);
         } catch (GuzzleException $exception) {
             throw new ConnectionException('Request failed: ' . $exception->getMessage(), 1737726691, $exception);
         }
